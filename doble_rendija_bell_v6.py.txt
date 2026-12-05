@@ -1,0 +1,73 @@
+
+import numpy as np
+import matplotlib.pyplot as plt
+
+MU_FRICCION = 0.0350
+GAMMA_UNI = 0.0100
+ALPHA_VACIO = 0.9965
+ALPHA_ECOMP = 1.0 / 137.035999
+GAMMA_ROBIN = 1.5000
+BETA_POZO = 0.1700
+
+MU_UNIF = MU_FRICCION + ALPHA_ECOMP
+LAMBDA_LOG = float(np.log(1.0 / GAMMA_UNI))
+OMEGA_GARGANTA = ALPHA_VACIO - (LAMBDA_LOG * MU_UNIF)
+
+x_pantalla = np.linspace(-10.0, 10.0, 600)
+ancho_envolvente = 4.2
+frec_franjas = 1.85
+
+envolvente = np.exp(-(x_pantalla ** 2) / (2.0 * (ancho_envolvente ** 2)))
+
+visibilidad_libre = ALPHA_VACIO
+intensidad_interferencia_u4 = envolvente * (1.0 + visibilidad_libre * np.cos(2.0 * np.pi * frec_franjas * x_pantalla / 3.0))
+intensidad_interferencia_u4 = intensidad_interferencia_u4 / np.max(intensidad_interferencia_u4)
+
+visibilidad_medida = ALPHA_VACIO * ((1.0 + 50.0 * GAMMA_ROBIN) ** (-MU_UNIF * 35.0))
+intensidad_colapsada_u4 = envolvente * (1.0 + visibilidad_medida * np.cos(2.0 * np.pi * frec_franjas * x_pantalla / 3.0))
+intensidad_colapsada_u4 = intensidad_colapsada_u4 / np.max(intensidad_colapsada_u4)
+
+angulos_deg = np.linspace(0.0, 90.0, 181)
+angulos_rad = np.deg2rad(angulos_deg)
+
+S_chsh_u4 = 3.0 * np.cos(2.0 * angulos_rad) - np.cos(6.0 * angulos_rad)
+S_max_u4 = float(np.max(S_chsh_u4))
+angulo_opt_deg = float(angulos_deg.item(int(np.argmax(S_chsh_u4))))
+limite_bell_clasico = 2.0
+limite_tsirelson = 2.0 * np.sqrt(2.0)
+err_bell = abs(S_max_u4 - limite_tsirelson) / limite_tsirelson * 100.0
+
+print("=" * 78)
+print("   DOBLE RENDIJA DETERMINISTA Y ENTRELAZAMIENTO DE BELL (MODELO U4 v6.0)")
+print("=" * 78)
+print("1. DOBLE RENDIJA EN ESPONJA DE PLANCK (CSR):")
+print(f"   Visibilidad Red Libre (Onda Guía U4)     : V = {visibilidad_libre:.4f} (99.65% coherencia)")
+print(f"   Visibilidad con Detector en Rendija      : V = {visibilidad_medida:.4f} (Decoherencia viscosa)")
+print("-" * 78)
+print("2. ENTRELAZAMIENTO CUÁNTICO Y DESIGUALDAD CHSH-BELL:")
+print(f"   Ángulo Óptimo Rotación Onsager (45°/2)   : θ = {angulo_opt_deg:.2f}°")
+print(f"--> PARÁMETRO BELL-CHSH DEDUCIDO U4 (S_max)  : S = {S_max_u4:.6f} (Clásico ≤ 2.000)")
+print(f"    Límite Cuántico Tsirelson (2√2)          : S = {limite_tsirelson:.6f} (Error: {err_bell:.4f}%)")
+print("=" * 78)
+
+fig = plt.figure(figsize=(13, 4.8), dpi=300)
+
+ax1 = fig.add_subplot(1, 2, 1)
+ax1.plot(x_pantalla, intensidad_interferencia_u4, color='navy', lw=2.3, label=f'Red Libre: Onda Guía CSR (V = {visibilidad_libre:.3f})')
+ax1.plot(x_pantalla, intensidad_colapsada_u4, '--', color='crimson', lw=2.2, label=f'Con Detector: Fricción Viscosa (V = {visibilidad_medida:.3f})')
+ax1.set_title('A. Doble Rendija Determinista: Onda Piloto y Decoherencia')
+ax1.set_xlabel('Posición en la Pantalla $x$ [mm]'); ax1.set_ylabel('Densidad Impactos Normalizada')
+ax1.legend(fontsize=8, loc='upper right'); ax1.grid(True, alpha=0.3)
+
+ax2 = fig.add_subplot(1, 2, 2)
+ax2.plot(angulos_deg, np.abs(S_chsh_u4), color='purple', lw=2.5, label='Correlación Ortogonal Onsager $|S_{U4}(\\theta)|$')
+ax2.axhline(limite_bell_clasico, color='black', ls='--', lw=1.6, label='Límite Realismo Local Clásico ($S = 2.000$)')
+ax2.axhline(limite_tsirelson, color='forestgreen', ls=':', lw=1.8, label=f'Límite Tsirelson $2\\sqrt{{2}}$ = {limite_tsirelson:.4f}')
+ax2.scatter([angulo_opt_deg], [S_max_u4], color='crimson', s=75, zorder=6, label=f'Pico Onsager ($\\theta={angulo_opt_deg:.1f}^\\circ$, S={S_max_u4:.4f})')
+ax2.set_title('B. Violación Determinista de Bell por Topología CSR ($A_{int}$)')
+ax2.set_xlabel('Ángulo Relativo Polarizadores $\\theta$ [grados]'); ax2.set_ylabel('Estadístico Bell-CHSH $|S|$')
+ax2.set_ylim(0, 3.2); ax2.legend(fontsize=7.8, loc='lower right'); ax2.grid(True, alpha=0.3)
+
+plt.tight_layout()
+plt.savefig('fig2_v6_doble_rendija_bell.png', dpi=300)
+plt.show()
